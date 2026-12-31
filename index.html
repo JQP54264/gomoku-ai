@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#111615">
+  <meta name="description" content="天元五子棋：纯前端 AI 人机对弈。宗师级引擎、VCF 算杀、悔棋与求招，离线可玩，打开即下。">
+  <title>天元 · 五子棋人机对弈</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <div class="bg-glow bg-glow-a"></div>
+    <div class="bg-glow bg-glow-b"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-seal">弈</div>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-seal" aria-hidden="true">弈</span>
+        <span class="brand-copy">
+          <span class="brand-name">天元</span>
+          <span class="brand-en">GOMOKU&nbsp;·&nbsp;AI</span>
+        </span>
+      </div>
+      <div class="topbar-right">
+        <span class="top-chip"><i class="pulse-dot"></i>本地 AI · 无需联网</span>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="关闭音效" title="音效开关">
+          <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m16 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="board-column" aria-label="棋盘">
+        <div class="board-frame">
+          <div class="board-wrap" id="boardWrap">
+            <canvas id="boardCanvas" tabindex="0" role="application" aria-label="十五路五子棋棋盘，轮到黑棋。使用鼠标点击，或方向键移动、回车落子。">你的浏览器不支持 Canvas，请使用现代浏览器。</canvas>
+          </div>
+        </div>
+        <div class="board-caption">
+          <span>15 × 15 标准棋盘</span>
+          <i></i>
+          <span>黑先白后 · 五子连珠即胜</span>
+          <i></i>
+          <span class="caption-keys">方向键移动 · 回车落子</span>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-label="对局面板">
+        <section class="card status-card" aria-live="polite">
+          <div class="turn-row">
+            <div class="turn-stone" id="turnStone" aria-hidden="true">
+              <span class="stone-big stone-black"></span>
+              <span class="orbit"><i></i><i></i></span>
+            </div>
+            <div class="turn-copy">
+              <div class="eyebrow" id="statusEyebrow">你的回合</div>
+              <h1 class="status-title" id="statusTitle">轮到你落子</h1>
+              <p class="status-sub" id="statusSub">执黑先行，落下第一子</p>
+            </div>
+          </div>
+          <div class="telemetry" aria-label="AI 搜索数据">
+            <div class="telemetry-item">
+              <span class="t-label">推演深度</span>
+              <span class="t-value" id="metaDepth">—</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="t-label">搜索节点</span>
+              <span class="t-value" id="metaNodes">—</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="t-label">思考用时</span>
+              <span class="t-value" id="metaTime">—</span>
+            </div>
+          </div>
+          <div class="thinking-bar" id="thinkingBar" hidden aria-hidden="true"><span></span></div>
+        </section>
+
+        <section class="card control-card" aria-label="对局设置">
+          <div class="control-block">
+            <div class="control-head">
+              <span class="control-label">我的执子</span>
+              <span class="control-note">切换后开始新对局</span>
+            </div>
+            <div class="segmented" id="sideControl" role="group" aria-label="选择执子">
+              <button class="seg-btn is-active" type="button" data-side="1" aria-pressed="true">
+                <span class="mini-stone mini-black"></span>执黑 · 先手
+              </button>
+              <button class="seg-btn" type="button" data-side="2" aria-pressed="false">
+                <span class="mini-stone mini-white"></span>执白 · 后手
+              </button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-head">
+              <span class="control-label">AI 棋力</span>
+              <span class="control-note" id="levelNote">宗师 · 最强形态</span>
+            </div>
+            <div class="segmented segmented-4" id="levelControl" role="group" aria-label="选择 AI 难度">
+              <button class="seg-btn" type="button" data-level="novice" aria-pressed="false">入门</button>
+              <button class="seg-btn" type="button" data-level="adept" aria-pressed="false">高手</button>
+              <button class="seg-btn" type="button" data-level="master" aria-pressed="false">大师</button>
+              <button class="seg-btn is-active" type="button" data-level="grandmaster" aria-pressed="true">宗师</button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="newBtn" class="btn btn-primary" type="button" title="快捷键 N">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              新对局
+            </button>
+            <button id="undoBtn" class="btn btn-ghost" type="button" title="快捷键 U" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4.5 12H14a5.5 5.5 0 0 1 0 11h-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(1 -2)"/></svg>
+              悔棋
+            </button>
+            <button id="hintBtn" class="btn btn-ghost" type="button" title="快捷键 H" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a6.3 6.3 0 0 0-3.9 11.3c.6.5 1 1.2 1.1 2l.1.8h5.4l.1-.8c.1-.8.5-1.5 1.1-2A6.3 6.3 0 0 0 12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.6 20h4.8M12 6.2v4.2m-2-2 2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              求招
+            </button>
+          </div>
+        </section>
+
+        <section class="card history-card" aria-label="棋谱">
+          <div class="card-head">
+            <h2>棋谱</h2>
+            <span class="badge" id="moveCountBadge">第 0 手</span>
+          </div>
+          <div class="history-list" id="historyList">
+            <p class="history-empty" id="historyEmpty">落子后，棋谱会记录在这里。</p>
+          </div>
+          <div class="engine-tags" aria-label="引擎技术">
+            <span>迭代加深</span><span>置换表</span><span>Alpha-Beta</span><span>VCF 算杀</span>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>天元五子棋 · 所有 AI 计算均在你的浏览器本地完成</span>
+      <span class="footer-keys">快捷键：N 新局 · U 悔棋 · H 求招</span>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="result-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc">
+      <button class="modal-close" id="modalClose" type="button" aria-label="关闭并查看棋盘">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="seal-stamp" id="resultSeal" aria-hidden="true">胜</div>
+      <p class="modal-kicker" id="modalKicker">对局结束</p>
+      <h2 id="modalTitle">你赢了</h2>
+      <p class="modal-desc" id="modalDesc"></p>
+      <div class="modal-stats">
+        <div><span>总手数</span><strong id="modalMoves">0</strong></div>
+        <div><span>你的执子</span><strong id="modalSide">黑棋</strong></div>
+        <div><span>对手棋力</span><strong id="modalLevel">宗师</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="againBtn" type="button">再来一局</button>
+        <button class="btn btn-ghost" id="reviewBtn" type="button">查看棋盘</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/engine-tables.js"></script>
+  <script src="assets/js/engine.js"></script>
+  <script src="assets/js/board-view.js"></script>
+  <script src="assets/js/audio.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
